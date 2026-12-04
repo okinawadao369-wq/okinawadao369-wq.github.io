@@ -365,6 +365,7 @@ function loadWeek(){
   return api({action:'slots',menu:state.menu.id,from:from,days:7}).then(function(r){
     if(!r.ok) throw new Error(r.error);
     Object.keys(r.slots).forEach(function(k){state.slots[k]=r.slots[k];});
+    state.booked=state.booked||{}; if(r.booked) Object.keys(r.booked).forEach(function(k){state.booked[k]=r.booked[k];});
     renderGrid();
   }).catch(function(){ $('grid').innerHTML='<p class="err">'+esc(t('e_generic'))+'</p>'; });
 }
@@ -403,7 +404,7 @@ function renderGrid(){
     days.forEach(function(x){
       if(!x.open){ if(ri===0) html+='<td class="hol" rowspan="'+rows.length+'">'+esc(t(x.sp?'closedDay':'holiday'))+'</td>'; return; }
       if(m<x.start||m>x.last||((m-x.start)%(state.step60||60)!==0 && x.slots.indexOf(tm)<0)){ html+='<td class="na">–</td>'; return; }
-      if(x.d<=today() && x.slots.indexOf(tm)<0){ html+='<td class="na">–</td>'; return; }
+      if(x.d<=today() && x.slots.indexOf(tm)<0){ html+=(((state.booked||{})[x.k]||[]).indexOf(tm)>=0)?'<td class="ng" aria-label="'+esc(t('lgFull'))+'">×</td>':'<td class="na">–</td>'; return; }
       if(x.slots.indexOf(tm)>=0){
         var sel=state.date===x.k&&state.time===tm;
         var lbl=x.d.toLocaleDateString(loc,{month:'short',day:'numeric',weekday:'short'})+' '+tm;
