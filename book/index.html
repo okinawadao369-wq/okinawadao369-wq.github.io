@@ -16,7 +16,7 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GZ0P89463"></script>
 <script>
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
-gtag('js',new Date());gtag('config','G-8GZ0P89463');
+gtag('js',new Date());gtag('config','G-8GZ0P89463');gtag('config','AW-18634112996');
 </script>
 <style>
 :root{--bark:#7B5C44;--rose:#E8A0BC;--leaf:#8FAF3A;--sky:#7DB8E0;--peach:#F0A870;--linen:#FDF9F6;--petal:#FFF0F5;--mint:#F2FAEC;--msky:#EDF5FF;--border:#EDD8C8;--lbark:#A87B5A;--srose:#C97FA0;--text:#5A4035}
@@ -476,6 +476,7 @@ function submit(){
     if(r.ok){
       track('purchase',{transaction_id:r.id,value:state.menu.price,currency:'JPY',items:[{item_id:state.menu.id,item_name:state.menu.name}]});
       track('booking_complete',{menu:state.menu.id,visit_type:b.visit});
+      track('conversion',{send_to:'AW-18634112996/ZR9qCMPyjcwdEOT_t7VF',value:state.menu.price,currency:'JPY',transaction_id:r.id});
       $('doneList').innerHTML='<dt>'+esc(t('bookingNo'))+'</dt><dd>'+esc(r.id)+'</dd><dt>'+esc(t('service'))+'</dt><dd>'+esc(lang==='ja'&&state.menu.nameJa?state.menu.nameJa:state.menu.name)+'</dd>'+
         '<dt>'+esc(t('when'))+'</dt><dd>'+esc(whenText())+'</dd><dt>'+esc(t('price'))+'</dt><dd>'+yen(state.menu.price)+' ('+esc(t('payInStore'))+')</dd>';
       go(4);
