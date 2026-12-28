@@ -338,6 +338,22 @@
     letter-spacing:0.03em;
   }
 
+  /* STUDIO TOUR (YouTube, loads only after a tap) */
+  .tour{margin-top:64px;}
+  .tour-player{
+    position:relative;display:block;width:100%;max-width:300px;margin:0 auto;padding:0;
+    aspect-ratio:9/16;border:1px solid var(--border);border-radius:18px;overflow:hidden;
+    background:#000;cursor:pointer;box-shadow:0 18px 40px rgba(123,92,68,0.14);
+  }
+  .tour-player img,.tour-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;display:block;}
+  .tour-player:focus-visible{outline:3px solid var(--bark);outline-offset:3px;}
+  .tour-play{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:68px;height:68px;border-radius:50%;background:rgba(123,92,68,0.92);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,0.35);
+  }
+  .tour-play::before{content:"";margin-left:5px;border-style:solid;border-width:13px 0 13px 21px;border-color:transparent transparent transparent #fff;}
+
   /* SERVICE CARDS */
   .cards3{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;margin-top:36px;}
   @media(max-width:860px){.cards3{grid-template-columns:1fr;}}
@@ -595,6 +611,18 @@
       <p class="tip-note">🗺️ First time visiting? See our step-by-step <a href="/access-guide/" onclick="trackMainSite('visit_access_guide')">directions &amp; parking guide</a>.</p>
     </div>
   </div>
+  <div class="wrap two-col tour">
+    <div>
+      <div class="section-label">Studio Tour</div>
+      <h2>Take a Peek Inside</h2>
+      <p class="lead">See our cozy studio in Okinawa City before you visit: the big viewing screen, the play space for little ones, and keepsakes to take home. The video is about 30 seconds, with music.</p>
+      <a class="btn btn-solid-bark" href="https://familytreeoki.com/book/" onclick="trackReserve('studio_tour')">Book Your Session</a>
+    </div>
+    <button type="button" class="tour-player" id="tourPlayer" data-video="jxCgG8JO1Lw" aria-label="Play video: Inside Family Tree Oki studio tour">
+      <img src="/images/studio-tour-poster.jpg" alt="Family Tree Oki studio in Okinawa City" width="540" height="960" loading="lazy" decoding="async">
+      <span class="tour-play" aria-hidden="true"></span>
+    </button>
+  </div>
 </section>
 
 <section id="faq">
@@ -715,5 +743,26 @@
   vids.forEach(v=>io.observe(v));
 </script>
 
+<script>
+  // Studio tour: YouTube is contacted only after the visitor taps play.
+  (function(){
+    var b=document.getElementById('tourPlayer');
+    if(!b) return;
+    b.addEventListener('click',function(){
+      var d=document.createElement('div');
+      d.className='tour-player';
+      var f=document.createElement('iframe');
+      f.src='https://www.youtube-nocookie.com/embed/'+b.getAttribute('data-video')+'?autoplay=1&playsinline=1&rel=0';
+      f.title='Inside Family Tree Oki studio tour';
+      f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.referrerPolicy='strict-origin-when-cross-origin';
+      f.allowFullscreen=true;
+      d.appendChild(f);
+      b.replaceWith(d);
+      f.focus();
+      try{ if(typeof gtag==='function'){ gtag('event','studio_tour_play',{button_location:'home_visit',event_category:'engagement'}); } }catch(e){}
+    });
+  })();
+</script>
 </body>
 </html>
