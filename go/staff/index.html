@@ -2,16 +2,31 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>車の記録と反応マップ | Family Tree Oki</title>
-<link rel="icon" href="/assets/fto-logo.png">
+<link rel="icon" href="/go/staff/icon-192.png">
+<link rel="apple-touch-icon" href="/go/staff/icon-180.png">
+<link rel="manifest" href="/go/staff/app.webmanifest">
+<meta name="theme-color" content="#7B5C44">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FTO車広告">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:#FDF9F6;color:#5A4035;font:16px/1.6 "Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
-header{background:#7B5C44;color:#fff;padding:12px 16px;font-weight:700}
+header{background:#7B5C44;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-weight:700}
+#go{width:min(66vw,260px);height:min(66vw,260px);margin:22px auto 6px;display:block;border-radius:50%;border:8px solid #EDD8C8;background:#7B5C44;color:#fff;font-weight:700;font-size:32px;line-height:1.25;font-family:inherit;cursor:pointer;touch-action:manipulation}
+#go.on{background:#F0A870;border-color:#7B5C44;color:#2B1D14}
+#go small{display:block;font-size:15px;font-weight:400}
+#go:disabled{opacity:.6}
+details{margin-top:20px;background:#fff;border:1px solid #EDD8C8;border-radius:12px;padding:0 16px}
+summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details>div{padding-bottom:16px}
+#inst{background:#fff;border:2px solid #F0A870;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+#inst p{margin:0}
 nav{display:flex;background:#fff;border-bottom:1px solid #EDD8C8}
 nav button{flex:1;min-height:52px;border:0;border-bottom:4px solid transparent;background:none;color:#5A4035;font-weight:700;font-size:16px;line-height:1;font-family:inherit}
 nav button[aria-selected=true]{border-color:#7B5C44}
@@ -48,15 +63,20 @@ th:first-child,td:first-child{text-align:left;white-space:normal;min-width:8em}
 <nav role="tablist"><button role="tab" id="t1" aria-controls="v1" aria-selected="true">車の記録</button><button role="tab" id="t2" aria-controls="v2" aria-selected="false">反応マップ</button></nav>
 <main id="v1" role="tabpanel" aria-labelledby="t1">
 <div id="carbox" hidden><label for="car">車</label><select id="car"></select><br><br></div>
-<div id="now">いまの記録<b id="nowt">確認しています</b></div>
+<div id="inst" hidden><p id="insttext"></p><button class="b" id="instb" hidden>アプリとして追加</button></div>
+<div id="now" role="status">いまの記録<b id="nowt">確認しています</b></div>
+<button id="go"><span id="got">スタート</span><small id="gos">押すと記録が始まります</small></button>
+<p id="msg" role="status"></p>
+<details><summary>場所のメモ・手動の記録</summary><div>
 <label for="memo">場所のメモ（任意）</label>
 <input id="memo" maxlength="60" placeholder="例：ライカム 立体駐車場">
-<button class="b main" id="park">ここに停めた</button>
-<button class="b" id="drive">走行を記録する</button>
-<button class="b" id="end">今日は終わり</button>
-<p id="msg" role="status"></p>
-<p class="note">「走行を記録する」は出発の前に押してください。画面を開いているあいだだけ、1分ごとに位置を残します。運転中は操作しないでください。</p>
-<p class="note">自宅と米軍基地の中では記録しないでください。帰る前に「今日は終わり」を押すと、それ以降の場所は残りません。</p>
+<button class="b" id="park">ここに停めた</button></div></details>
+<details><summary>記録しない場所</summary><div>
+<p class="note" style="margin-top:0">自宅などでこのボタンを押すと、半径300mでは記録せず、近づくと自動で終わります。場所はこのスマホの中だけに残ります。</p>
+<button class="b" id="exadd">いまの場所を記録しない</button>
+<button class="b" id="exclr" hidden>登録を全部消す</button></div></details>
+<p class="note">記録中は画面を開いたまま、スマホを固定してください。停車と走行は自動で見分けます。画面を閉じて停めておくのは大丈夫です。車を動かす前に、もう一度アプリを開いてください。</p>
+<p class="note">米軍基地に入る前は「ストップ」を押してください。運転中は操作しないでください。</p>
 </main>
 <main id="v2" role="tabpanel" aria-labelledby="t2" hidden>
 <label for="days">期間</label>
@@ -74,11 +94,11 @@ th:first-child,td:first-child{text-align:left;white-space:normal;min-width:8em}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i);}, pass='', timer=null, lock=null, map=null, layer=null;
+var $=function(i){return document.getElementById(i);}, pass='', timer=null, lock=null, busyTick=false, EX=[], st={on:false,parked:null,still:null,last:0}, map=null, layer=null;
 for(var c=1;c<=(window.FTO_QR_CARS||1);c++)$('car').add(new Option(c+'号車',c));
 $('carbox').hidden=(window.FTO_QR_CARS||1)<2;
 try{$('car').value=localStorage.getItem('fto_qr_car')||'1';}catch(e){}if(!$('car').value)$('car').value='1';
-$('car').addEventListener('change',function(){stopDrive();try{localStorage.setItem('fto_qr_car',this.value);}catch(e){}status().catch(function(x){say(x.message,true);});});
+$('car').addEventListener('change',function(){if(st.on)stop('車を替えたので止めました。もう一度スタートを押してください');try{localStorage.setItem('fto_qr_car',this.value);}catch(e){}status().catch(function(x){say(x.message,true);});});
 try{pass=localStorage.getItem('fto_qr_pass')||'';}catch(e){}
 function api(o){ if(!window.FTO_QR_API)return Promise.reject(new Error('まだ公開前です（接続先が未設定）'));
   o.pass=pass;o.car=Number($('car').value)||1;
@@ -88,32 +108,73 @@ function api(o){ if(!window.FTO_QR_API)return Promise.reject(new Error('まだ�
     throw new Error(r.error==='location'?'沖縄県内の位置を読み取れませんでした':'保存できませんでした。もう一度押してください');
   });
 }
-function show(ok){$('login').hidden=ok;$('app').hidden=!ok;if(!ok)stopDrive();}
+function show(ok){$('login').hidden=ok;$('app').hidden=!ok;if(!ok)halt();}
 function say(t,e){$('msg').textContent=t;$('msg').className=e?'err':'';}
 function hm(t){var d=new Date(t);return d.getHours()+':'+('0'+d.getMinutes()).slice(-2);}
 function status(){return api({action:'status'}).then(function(r){
-  if(!timer)$('nowt').textContent=r.parked?r.parked.area+(r.parked.memo?'（'+r.parked.memo+'）':'')+' '+hm(r.parked.start)+'から':'記録していません';});}
+  $('nowt').textContent=r.parked?r.parked.area+(r.parked.memo?'（'+r.parked.memo+'）':'')+' '+hm(r.parked.start)+'から':'記録していません';});}
 $('lf').addEventListener('submit',function(e){e.preventDefault();pass=$('pw').value.trim();$('lmsg').textContent='';
-  status().then(function(){try{localStorage.setItem('fto_qr_pass',pass);}catch(e){}show(true);}).catch(function(x){$('lmsg').textContent=x.message;});});
+  status().then(function(){try{localStorage.setItem('fto_qr_pass',pass);}catch(e){}opened();}).catch(function(x){$('lmsg').textContent=x.message;});});
 function pos(){return new Promise(function(ok,ng){
   if(!navigator.geolocation)return ng(new Error('このスマホでは位置を使えません'));
-  navigator.geolocation.getCurrentPosition(function(p){ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy});},
+  navigator.geolocation.getCurrentPosition(function(p){ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,sp:p.coords.speed});},
     function(e){ng(new Error(e.code===1?'スマホの設定で、このサイトに位置情報を許可してください':'位置を読み取れませんでした。屋外でもう一度押してください'));},
-    {enableHighAccuracy:true,timeout:20000,maximumAge:10000});});}
+    {enableHighAccuracy:true,timeout:20000,maximumAge:5000});});}
 function busy(b,f){b.disabled=true;f().catch(function(x){say(x.message,true);}).then(function(){b.disabled=false;});}
-$('park').addEventListener('click',function(){busy(this,function(){stopDrive();say('位置を読み取っています');
-  return pos().then(function(g){g.action='park';g.memo=$('memo').value;return api(g);}).then(function(r){
-    say(r.area+' に停めた記録を残しました'+(r.filled?'。直前の反応'+r.filled+'件にも場所を付けました':''));$('memo').value='';return status();});});});
-function point(){return pos().then(function(g){g.action='drive';return api(g);});}
-function stopDrive(){if(timer){clearInterval(timer);timer=null;}if(lock){lock.release().catch(function(){});lock=null;}$('drive').classList.remove('on');$('drive').textContent='走行を記録する';}
-function wake(){if(navigator.wakeLock&&timer)navigator.wakeLock.request('screen').then(function(l){if(timer)lock=l;else l.release();}).catch(function(){});}
-document.addEventListener('visibilitychange',function(){if(!document.hidden)wake();});
-$('drive').addEventListener('click',function(){
-  if(timer){stopDrive();say('走行の記録を止めました');status().catch(function(){});return;}
-  busy(this,function(){say('位置を読み取っています');return point().then(function(){
-    timer=setInterval(function(){point().then(function(){say('記録中 '+hm(Date.now()));}).catch(function(x){say(x.message,true);});},60000);
-    wake();$('drive').classList.add('on');$('drive').textContent='記録中。停めるときはここ';$('nowt').textContent='走行中';say('走行を記録しています。画面は開いたままにしてください');});});});
-$('end').addEventListener('click',function(){busy(this,function(){stopDrive();return api({action:'end'}).then(function(){say('今日の記録を終わりました');return status();});});});
+
+/* ---------- 自動記録：停車（3分動かない）と走行を見分ける ---------- */
+var STILL=3*60000, NEAR=80, LEFT=150, EXR=300;
+function keep(){try{localStorage.setItem('fto_qr_state',JSON.stringify(st));}catch(e){}}
+function dist(a,b){var k=Math.PI/180,x=(b.lng-a.lng)*k*Math.cos((a.lat+b.lat)/2*k),y=(b.lat-a.lat)*k;return Math.sqrt(x*x+y*y)*6371000;}
+function excluded(g){return EX.some(function(e){return dist(e,g)<EXR;});}
+function paint(){$('go').classList.toggle('on',st.on);$('got').textContent=st.on?'ストップ':'スタート';$('gos').textContent=st.on?'記録しています':'押すと記録が始まります';}
+function wake(){if(navigator.wakeLock&&st.on&&!lock&&!document.hidden)navigator.wakeLock.request('screen').then(function(l){if(!st.on)return l.release();lock=l;l.addEventListener('release',function(){lock=null;});}).catch(function(){});}
+function halt(){if(timer){clearInterval(timer);timer=null;}if(lock)lock.release().catch(function(){});}
+function run(){if(!timer)timer=setInterval(tick,60000);wake();paint();}
+function park(g){return api({action:'park',lat:g.lat,lng:g.lng,acc:g.acc,memo:$('memo').value}).then(function(r){
+  st.parked={lat:g.lat,lng:g.lng};st.still=null;$('memo').value='';
+  $('nowt').textContent=r.area+' に停車中';say(r.area+' を記録しました'+(r.filled?'。直前の反応'+r.filled+'件にも場所を付けました':''));});}
+function drive(g){return api({action:'drive',lat:g.lat,lng:g.lng,acc:g.acc}).then(function(){st.parked=null;$('nowt').textContent='走行中';say('記録中 '+hm(Date.now()));});}
+function stop(m){st={on:false,parked:null,still:null,last:0};keep();halt();paint();
+  return api({action:'end'}).then(function(){$('nowt').textContent='記録していません';say(m||'記録を終わりました');});}
+function step(first){return pos().then(function(g){
+  var now=Date.now(),gap=now-st.last;
+  if(!st.on)return;
+  if(excluded(g))return stop('記録しない場所に入ったので終わりました');
+  if(first){return park(g);}
+  if(g.acc>200){say('位置があいまいなので、次の1分で取り直します');return;}
+  if(st.parked&&dist(st.parked,g)<LEFT)return;
+  if(gap>STILL&&!(g.sp>2))return park(g);             /* 閉じている間に移動して停めた */
+  if(!st.parked&&st.still&&dist(st.still,g)<NEAR){if(now-st.still.t>=STILL)return park(g);}
+  else st.still={lat:g.lat,lng:g.lng,t:now};
+  return drive(g);
+ }).then(function(){if(st.on){st.last=Date.now();keep();}});}
+function tick(){if(!st.on||busyTick||document.hidden)return;busyTick=true;
+  step(false).catch(function(x){say(x.message+'。1分後にもう一度試します',true);}).then(function(){busyTick=false;});}
+function start(){if(st.on||busyTick)return;busyTick=true;$('go').disabled=true;say('位置を読み取っています');
+  st={on:true,parked:null,still:null,last:0};
+  step(true).then(function(){if(st.on)run();}).catch(function(x){st.on=false;keep();paint();say(x.message,true);}).then(function(){busyTick=false;$('go').disabled=false;});}
+$('go').addEventListener('click',function(){if(!st.on)return start();var b=this;busy(b,function(){return stop();});});
+$('park').addEventListener('click',function(){busy(this,function(){say('位置を読み取っています');return pos().then(function(g){
+  if(excluded(g))throw new Error('ここは「記録しない場所」に入っています');return park(g);}).then(keep);});});
+$('exadd').addEventListener('click',function(){busy(this,function(){return pos().then(function(g){EX.push({lat:g.lat,lng:g.lng});saveEx();
+  if(st.on)return stop('登録しました。ここでは記録しません');say('登録しました。ここでは記録しません');});});});
+$('exclr').addEventListener('click',function(){EX=[];saveEx();say('「記録しない場所」を全部消しました');});
+function saveEx(){try{localStorage.setItem('fto_qr_ex',JSON.stringify(EX));}catch(e){}$('exclr').hidden=!EX.length;}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&st.on){wake();tick();}});
+try{EX=JSON.parse(localStorage.getItem('fto_qr_ex'))||[];}catch(e){}$('exclr').hidden=!EX.length;
+try{var o=JSON.parse(localStorage.getItem('fto_qr_state'));if(o&&o.on&&Date.now()-o.last<12*3600000)st=o;}catch(e){}
+var opening=false;
+function opened(){show(true);paint();if(opening)return;opening=true;
+  if(st.on){run();tick();}else if(/[?&]start=1/.test(location.search)){history.replaceState(null,'',location.pathname);start();}}
+
+/* ---------- ホーム画面への追加 ---------- */
+var alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ask=null;
+if(!alone&&/iPhone|iPad|iPod/.test(navigator.userAgent)){$('inst').hidden=false;$('insttext').textContent='Safariの共有ボタンから「ホーム画面に追加」を選ぶと、アプリとして使えます。追加したら、アプリを開いて合言葉を入れてください。';}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();ask=e;$('inst').hidden=false;$('insttext').textContent='ホーム画面に追加すると、アプリとして使えます。';$('instb').hidden=false;});
+$('instb').addEventListener('click',function(){if(ask){ask.prompt();ask=null;}});
+addEventListener('appinstalled',function(){$('inst').hidden=true;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/go/staff/sw.js',{scope:'/go/staff/'}).catch(function(){});
 
 function tab(n){[1,2].forEach(function(i){$('v'+i).hidden=i!==n;$('t'+i).setAttribute('aria-selected',i===n);});if(n===2)load();}
 $('t1').addEventListener('click',function(){tab(1);});$('t2').addEventListener('click',function(){tab(2);});$('days').addEventListener('change',load);
@@ -144,7 +205,7 @@ function draw(d){
     L.circleMarker([q.lat/q.n,q.lng/q.n],{radius:8+6*Math.sqrt(q.n),color:'#7B5C44',weight:2,fillColor:'#D9668F',fillOpacity:.6}).bindPopup(t).addTo(layer);});
   if(layer.getLayers().length)map.fitBounds(layer.getBounds().pad(.3),{maxZoom:15});
 }
-if(pass)status().then(function(){show(true);}).catch(function(x){show(false);$('lmsg').textContent=x.message;});else show(false);
+if(pass)status().then(opened).catch(function(x){show(false);$('lmsg').textContent=x.message;});else show(false);
 })();
 </script>
 </body>

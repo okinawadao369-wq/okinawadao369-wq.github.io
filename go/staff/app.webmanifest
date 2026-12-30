@@ -1,0 +1,42 @@
+{
+ "id": "/go/staff/",
+ "name": "FTO 車の広告",
+ "short_name": "FTO車広告",
+ "lang": "ja",
+ "start_url": "/go/staff/",
+ "scope": "/go/staff/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#FDF9F6",
+ "theme_color": "#7B5C44",
+ "icons": [
+  {
+   "src": "/go/staff/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/go/staff/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/go/staff/icon-512m.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "記録をスタート",
+   "url": "/go/staff/?start=1",
+   "icons": [
+    {
+     "src": "/go/staff/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}
