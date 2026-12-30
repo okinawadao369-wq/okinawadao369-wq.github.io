@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>車の記録と反応マップ | Family Tree Oki</title>
+<link rel="icon" href="/assets/fto-logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#FDF9F6;color:#5A4035;font:16px/1.6 "Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
+header{background:#7B5C44;color:#fff;padding:12px 16px;font-weight:700}
+nav{display:flex;background:#fff;border-bottom:1px solid #EDD8C8}
+nav button{flex:1;min-height:52px;border:0;border-bottom:4px solid transparent;background:none;color:#5A4035;font-weight:700;font-size:16px;line-height:1;font-family:inherit}
+nav button[aria-selected=true]{border-color:#7B5C44}
+main{max-width:760px;margin:auto;padding:18px 16px 60px}
+label{display:block;font-weight:700;margin:0 0 6px}
+input,select{width:100%;min-height:50px;font-size:16px;font-family:inherit;padding:8px 12px;border:1px solid #A87B5A;border-radius:8px;background:#fff;color:#5A4035}
+.b{display:block;width:100%;min-height:64px;margin-top:12px;border:2px solid #7B5C44;border-radius:12px;background:#fff;color:#5A4035;font-weight:700;font-size:19px;line-height:1.3;font-family:inherit;cursor:pointer}
+.b.main{background:#7B5C44;color:#fff;min-height:84px;font-size:23px}
+.b.on{background:#F0A870;border-color:#5A4035;color:#2B1D14}
+.b:disabled{opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7DB8E0;outline-offset:2px}
+#now{background:#fff;border:1px solid #EDD8C8;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+#now b{display:block;font-size:21px}
+#msg,#dmsg{min-height:1.6em;margin:12px 0 0;font-weight:700}
+.err{color:#A1262F}
+.note{font-size:14px;margin:18px 0 0}
+#map{height:52vh;min-height:300px;border-radius:12px;border:1px solid #EDD8C8;margin:14px 0;z-index:0}
+.sum{display:flex;flex-wrap:wrap;gap:4px 26px;margin:14px 0 0}
+.sum div b{font-size:26px;margin-right:4px;font-variant-numeric:tabular-nums}
+h2{font-size:18px;margin:26px 0 6px;color:#7B5C44}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff}
+th,td{padding:9px 10px;border-bottom:1px solid #EDD8C8;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:8em}
+</style>
+</head>
+<body>
+<header>Family Tree Oki 車の広告</header>
+<main id="login" hidden>
+<form id="lf"><label for="pw">スタッフ用の合言葉</label><input id="pw" type="password" autocomplete="current-password" required>
+<button class="b main">開く</button><p id="lmsg" class="err" role="alert"></p></form>
+</main>
+<div id="app" hidden>
+<nav role="tablist"><button role="tab" id="t1" aria-controls="v1" aria-selected="true">車の記録</button><button role="tab" id="t2" aria-controls="v2" aria-selected="false">反応マップ</button></nav>
+<main id="v1" role="tabpanel" aria-labelledby="t1">
+<div id="carbox" hidden><label for="car">車</label><select id="car"></select><br><br></div>
+<div id="now">いまの記録<b id="nowt">確認しています</b></div>
+<label for="memo">場所のメモ（任意）</label>
+<input id="memo" maxlength="60" placeholder="例：ライカム 立体駐車場">
+<button class="b main" id="park">ここに停めた</button>
+<button class="b" id="drive">走行を記録する</button>
+<button class="b" id="end">今日は終わり</button>
+<p id="msg" role="status"></p>
+<p class="note">「走行を記録する」は出発の前に押してください。画面を開いているあいだだけ、1分ごとに位置を残します。運転中は操作しないでください。</p>
+<p class="note">自宅と米軍基地の中では記録しないでください。帰る前に「今日は終わり」を押すと、それ以降の場所は残りません。</p>
+</main>
+<main id="v2" role="tabpanel" aria-labelledby="t2" hidden>
+<label for="days">期間</label>
+<select id="days"><option value="7">7日間</option><option value="30" selected>30日間</option><option value="90">90日間</option><option value="365">1年間</option></select>
+<p id="dmsg" role="status"></p>
+<div class="sum" id="sum"></div>
+<div id="map"></div>
+<h2>エリア別</h2><div class="tw"><table id="ta"></table></div>
+<h2>貼った場所別</h2><div class="tw"><table id="tp"></table></div>
+<h2>時間帯別</h2><div class="tw"><table id="th"></table></div>
+<p class="note">場所は「反応があった時刻に車がいた所」です。読み取った人の位置は取っていません。予約数と売上はGA4で car_magnet を見てください。</p>
+</main>
+</div>
+<script src="/go/config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i);}, pass='', timer=null, lock=null, map=null, layer=null;
+for(var c=1;c<=(window.FTO_QR_CARS||1);c++)$('car').add(new Option(c+'号車',c));
+$('carbox').hidden=(window.FTO_QR_CARS||1)<2;
+try{$('car').value=localStorage.getItem('fto_qr_car')||'1';}catch(e){}if(!$('car').value)$('car').value='1';
+$('car').addEventListener('change',function(){stopDrive();try{localStorage.setItem('fto_qr_car',this.value);}catch(e){}status().catch(function(x){say(x.message,true);});});
+try{pass=localStorage.getItem('fto_qr_pass')||'';}catch(e){}
+function api(o){ if(!window.FTO_QR_API)return Promise.reject(new Error('まだ公開前です（接続先が未設定）'));
+  o.pass=pass;o.car=Number($('car').value)||1;
+  return fetch(window.FTO_QR_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(function(r){return r.json();}).then(function(r){
+    if(r.ok)return r;
+    if(r.error==='pass'){show(false);throw new Error('合言葉が違います');}
+    throw new Error(r.error==='location'?'沖縄県内の位置を読み取れませんでした':'保存できませんでした。もう一度押してください');
+  });
+}
+function show(ok){$('login').hidden=ok;$('app').hidden=!ok;if(!ok)stopDrive();}
+function say(t,e){$('msg').textContent=t;$('msg').className=e?'err':'';}
+function hm(t){var d=new Date(t);return d.getHours()+':'+('0'+d.getMinutes()).slice(-2);}
+function status(){return api({action:'status'}).then(function(r){
+  if(!timer)$('nowt').textContent=r.parked?r.parked.area+(r.parked.memo?'（'+r.parked.memo+'）':'')+' '+hm(r.parked.start)+'から':'記録していません';});}
+$('lf').addEventListener('submit',function(e){e.preventDefault();pass=$('pw').value.trim();$('lmsg').textContent='';
+  status().then(function(){try{localStorage.setItem('fto_qr_pass',pass);}catch(e){}show(true);}).catch(function(x){$('lmsg').textContent=x.message;});});
+function pos(){return new Promise(function(ok,ng){
+  if(!navigator.geolocation)return ng(new Error('このスマホでは位置を使えません'));
+  navigator.geolocation.getCurrentPosition(function(p){ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy});},
+    function(e){ng(new Error(e.code===1?'スマホの設定で、このサイトに位置情報を許可してください':'位置を読み取れませんでした。屋外でもう一度押してください'));},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:10000});});}
+function busy(b,f){b.disabled=true;f().catch(function(x){say(x.message,true);}).then(function(){b.disabled=false;});}
+$('park').addEventListener('click',function(){busy(this,function(){stopDrive();say('位置を読み取っています');
+  return pos().then(function(g){g.action='park';g.memo=$('memo').value;return api(g);}).then(function(r){
+    say(r.area+' に停めた記録を残しました'+(r.filled?'。直前の反応'+r.filled+'件にも場所を付けました':''));$('memo').value='';return status();});});});
+function point(){return pos().then(function(g){g.action='drive';return api(g);});}
+function stopDrive(){if(timer){clearInterval(timer);timer=null;}if(lock){lock.release().catch(function(){});lock=null;}$('drive').classList.remove('on');$('drive').textContent='走行を記録する';}
+function wake(){if(navigator.wakeLock&&timer)navigator.wakeLock.request('screen').then(function(l){if(timer)lock=l;else l.release();}).catch(function(){});}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)wake();});
+$('drive').addEventListener('click',function(){
+  if(timer){stopDrive();say('走行の記録を止めました');status().catch(function(){});return;}
+  busy(this,function(){say('位置を読み取っています');return point().then(function(){
+    timer=setInterval(function(){point().then(function(){say('記録中 '+hm(Date.now()));}).catch(function(x){say(x.message,true);});},60000);
+    wake();$('drive').classList.add('on');$('drive').textContent='記録中。停めるときはここ';$('nowt').textContent='走行中';say('走行を記録しています。画面は開いたままにしてください');});});});
+$('end').addEventListener('click',function(){busy(this,function(){stopDrive();return api({action:'end'}).then(function(){say('今日の記録を終わりました');return status();});});});
+
+function tab(n){[1,2].forEach(function(i){$('v'+i).hidden=i!==n;$('t'+i).setAttribute('aria-selected',i===n);});if(n===2)load();}
+$('t1').addEventListener('click',function(){tab(1);});$('t2').addEventListener('click',function(){tab(2);});$('days').addEventListener('change',load);
+function table(el,head,rows){el.textContent='';[head].concat(rows).forEach(function(r,i){var tr=el.insertRow();r.forEach(function(c){var x=document.createElement(i?'td':'th');x.textContent=c;tr.appendChild(x);});});}
+function load(){
+  $('dmsg').className='';$('dmsg').textContent='読み込んでいます';
+  api({action:'data',days:$('days').value}).then(draw).catch(function(x){$('dmsg').className='err';$('dmsg').textContent=x.message;});}
+function draw(d){
+  var A={},P={},H={},S={},scans=0,taps=0,none=0;
+  function a(k){return A[k]||(A[k]={s:0,c:0,h:0});}
+  d.parks.forEach(function(p){a(p.area).h+=p.hours;});
+  d.hits.forEach(function(h){
+    var s=h.kind==='スキャン',k=h.area||'場所の記録なし',o=a(k),pk=(window.FTO_QR_CARS>1?h.car+'号車 ':'')+h.pl,p=P[pk]||(P[pk]={s:0,c:0});
+    if(s){scans++;o.s++;p.s++;var hr=new Date(h.t).getHours();H[hr]=(H[hr]||0)+1;if(!h.area)none++;}else{taps++;o.c++;p.c++;}
+    if(h.lat!==''&&s){var g=Number(h.lat).toFixed(3)+','+Number(h.lng).toFixed(3),q=S[g]||(S[g]={lat:0,lng:0,n:0,area:h.area,memo:''});q.lat+=h.lat;q.lng+=h.lng;q.n++;if(h.memo)q.memo=h.memo;}
+  });
+  $('dmsg').textContent=scans?'':'この期間のスキャンはまだありません';
+  $('sum').textContent='';[[scans,'スキャン'],[taps,'ボタン'],[none,'場所の記録なし']].forEach(function(x){var e=document.createElement('div'),b=document.createElement('b');b.textContent=x[0];e.appendChild(b);e.append(x[1]);$('sum').appendChild(e);});
+  table($('ta'),['エリア','スキャン','ボタン','停めた時間','1時間あたり'],Object.keys(A).sort(function(x,y){return A[y].s-A[x].s||A[y].h-A[x].h;}).map(function(k){var o=A[k];return[k,o.s,o.c,o.h?o.h.toFixed(1)+'時間':'なし',o.h>=1?(o.s/o.h).toFixed(2):'―'];}));
+  table($('tp'),['貼った場所','スキャン','ボタン'],(window.FTO_QR_CARS>1?Object.keys(P).sort():['運転席ドア','助手席ドア','後部ドア']).map(function(k){var o=P[k]||{s:0,c:0};return[k,o.s,o.c];}));
+  table($('th'),['時間帯','スキャン'],Object.keys(H).map(Number).sort(function(x,y){return x-y;}).map(function(h){return[h+'時台',H[h]];}));
+  if(!window.L){$('map').textContent='地図を読み込めませんでした';return;}
+  if(!map){map=L.map('map').setView([26.33,127.79],11);
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'地図：国土地理院'}).addTo(map);layer=L.featureGroup().addTo(map);}
+  map.invalidateSize();layer.clearLayers();
+  d.parks.forEach(function(p){L.circleMarker([p.lat,p.lng],{radius:5,color:'#5A4035',weight:1,fillColor:'#fff',fillOpacity:1}).addTo(layer);});
+  Object.keys(S).forEach(function(k){var q=S[k],t=document.createElement('span');t.textContent=q.area+(q.memo?'（'+q.memo+'）':'')+' '+q.n+'件';
+    L.circleMarker([q.lat/q.n,q.lng/q.n],{radius:8+6*Math.sqrt(q.n),color:'#7B5C44',weight:2,fillColor:'#D9668F',fillOpacity:.6}).bindPopup(t).addTo(layer);});
+  if(layer.getLayers().length)map.fitBounds(layer.getBounds().pad(.3),{maxZoom:15});
+}
+if(pass)status().then(function(){show(true);}).catch(function(x){show(false);$('lmsg').textContent=x.message;});else show(false);
+})();
+</script>
+</body>
+</html>
