@@ -56,7 +56,8 @@ th:first-child,td:first-child{text-align:left;white-space:normal;min-width:8em}
 <body>
 <header>Family Tree Oki 車の広告</header>
 <main id="login" hidden>
-<form id="lf"><label for="pw">スタッフ用の合言葉</label><input id="pw" type="password" autocomplete="current-password" required>
+<form id="lf"><label for="pw">スタッフ用の合言葉</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label style="display:flex;align-items:center;gap:10px;min-height:48px;margin:6px 0 0;font-weight:400"><input id="see" type="checkbox" style="width:24px;min-height:24px;height:24px;margin:0">入力した文字を表示する</label>
 <button class="b main">開く</button><p id="lmsg" class="err" role="alert"></p></form>
 </main>
 <div id="app" hidden>
@@ -113,6 +114,7 @@ function say(t,e){$('msg').textContent=t;$('msg').className=e?'err':'';}
 function hm(t){var d=new Date(t);return d.getHours()+':'+('0'+d.getMinutes()).slice(-2);}
 function status(){return api({action:'status'}).then(function(r){
   $('nowt').textContent=r.parked?r.parked.area+(r.parked.memo?'（'+r.parked.memo+'）':'')+' '+hm(r.parked.start)+'から':'記録していません';});}
+$('see').addEventListener('change',function(){$('pw').type=this.checked?'text':'password';});
 $('lf').addEventListener('submit',function(e){e.preventDefault();pass=$('pw').value.trim();$('lmsg').textContent='';
   status().then(function(){try{localStorage.setItem('fto_qr_pass',pass);}catch(e){}opened();}).catch(function(x){$('lmsg').textContent=x.message;});});
 function pos(){return new Promise(function(ok,ng){
