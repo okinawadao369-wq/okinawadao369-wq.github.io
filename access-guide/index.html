@@ -252,6 +252,22 @@
     margin-top:-10px;
     margin-bottom:22px;
   }
+  /* Directions video (YouTube, loads only after a tap) */
+  .route-player{
+    position:relative;display:block;width:100%;max-width:320px;margin:16px auto;padding:0;
+    aspect-ratio:9/16;border:1px solid var(--border);border-radius:16px;overflow:hidden;
+    background:#000;cursor:pointer;box-shadow:0 6px 18px rgba(123,92,68,0.15);
+  }
+  .route-player img,.route-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;display:block;}
+  .route-player:focus-visible{outline:3px solid var(--bark);outline-offset:3px;}
+  .route-play{
+    position:absolute;top:56%;left:50%;transform:translate(-50%,-50%);
+    width:68px;height:68px;border-radius:50%;background:rgba(123,92,68,0.92);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,0.35);
+  }
+  .route-play::before{content:"";margin-left:5px;border-style:solid;border-width:13px 0 13px 21px;border-color:transparent transparent transparent #fff;}
+  .route-steps{margin:8px 0 0;padding-left:22px;}
+  .route-steps li{padding:3px 0;}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GZ0P89463"></script><script>
   window.dataLayer = window.dataLayer || [];
@@ -303,6 +319,24 @@
   </div>
   <div style="text-align:center;">
     <a class="btn outline" href="https://www.google.com/maps/place/4D+ultrasound+Family+Tree+Oki/@26.321583,127.7830243,808m/data=!3m2!1e3!4b1!4m6!3m5!1s0x34e51335d454dfe5:0x251bcdf9b3cc3f7d!8m2!3d26.321583!4d127.7855992!16s%2Fg%2F11y2mtfp6m" target="_blank" rel="noopener">Open in Google Maps for navigation →</a>
+  </div>
+
+  <div class="section-label">From the Expressway</div>
+  <button type="button" class="route-player" id="routePlayer" data-video="SEjj8p7Rhsk" aria-label="Play video: how to get to Family Tree Oki from Okinawa-Minami Exit">
+    <img src="images/directions-expressway-poster.jpg" alt="Map of the route from Okinawa-Minami Exit to Family Tree Oki, about 1.7 miles" width="540" height="960" loading="lazy" decoding="async">
+    <span class="route-play" aria-hidden="true"></span>
+  </button>
+  <div class="info-card">
+    <strong>Okinawa-Minami Exit to Family Tree Oki, about 1.7 miles (2.8 km)</strong>
+    <ol class="route-steps">
+      <li>From the exit, turn <strong>right</strong> onto Route 85 (Yamanaka-dori / やまなか通り).</li>
+      <li>Go <strong>straight</strong> past Okinawa Arena. Don't turn left with Route 85.</li>
+      <li>Turn <strong>left</strong> onto Momoyama-dori (ももやま通り), across from Kadena Gate 5.</li>
+      <li>Go <strong>straight</strong> for 0.7 mile (1.2 km).</li>
+      <li>Turn <strong>left</strong> after Yamauchi Jr. High School (山内中学校).</li>
+      <li>We're on your <strong>left</strong>, on the corner at the next crossing. For the parking garage, turn left at the crossing.</li>
+    </ol>
+    <p style="margin:10px 0 0;font-size:12.5px;color:var(--sub);">The video is about 50 seconds. Please watch it before you drive, and follow local traffic signs. Kadena Gate 5 is mentioned only as a landmark.</p>
   </div>
 
   <div class="notice">
@@ -442,6 +476,28 @@
 
     audio.addEventListener('loadedmetadata', function(){
       timeEl.textContent = fmt(audio.duration);
+    });
+  })();
+</script>
+
+<script>
+  // YouTube is contacted only after the visitor taps play.
+  (function(){
+    var b=document.getElementById('routePlayer');
+    if(!b) return;
+    b.addEventListener('click',function(){
+      var d=document.createElement('div');
+      d.className='route-player';
+      var f=document.createElement('iframe');
+      f.src='https://www.youtube-nocookie.com/embed/'+b.getAttribute('data-video')+'?autoplay=1&playsinline=1&rel=0';
+      f.title='How to get to Family Tree Oki from Okinawa-Minami Exit';
+      f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.referrerPolicy='strict-origin-when-cross-origin';
+      f.allowFullscreen=true;
+      d.appendChild(f);
+      b.replaceWith(d);
+      f.focus();
+      try{ if(typeof gtag==='function'){ gtag('event','directions_video_play',{button_location:'access_guide',event_category:'engagement'}); } }catch(e){}
     });
   })();
 </script>
